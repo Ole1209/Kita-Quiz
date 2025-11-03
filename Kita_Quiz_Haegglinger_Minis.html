@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quiz — Hägglinger Minis (Datenschutz & Richtlinien)</title>
+  <style>
+    :root{--bg:#f7fafc;--card:#ffffff;--accent:#0f766e;--muted:#6b7280}
+    body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);color:#111;margin:0;padding:24px;}
+    .container{max-width:900px;margin:0 auto}
+    header{display:flex;gap:16px;align-items:center;margin-bottom:20px}
+    h1{margin:0;font-size:1.5rem}
+    p.lead{margin:0;color:var(--muted)}
+    .card{background:var(--card);border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.06);padding:18px;margin-bottom:18px}
+    .question-number{font-weight:600;color:var(--accent)}
+    .question-text{margin:8px 0 12px}
+    .choices{display:flex;flex-direction:column;gap:8px}
+    .choice{border:1px solid #e6e9ee;padding:10px;border-radius:8px;cursor:pointer}
+    .choice input{margin-right:10px}
+    .controls{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:12px}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn.secondary{background:#eef2f2;color:var(--accent)}
+    .progress{height:10px;background:#e6eef0;border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#2dd4bf);width:0%}
+    .result{font-size:1.1rem;margin-top:12px}
+    .small{font-size:0.9rem;color:var(--muted)}
+    .footer{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+    .download{background:#111;color:#fff;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .email-input{padding:8px;border-radius:8px;border:1px solid #e6e9ee}
+    @media (max-width:640px){body{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Quiz: Datenschutz, Rollen & Richtlinien — Hägglinger Minis</h1>
+        <p class="lead">Beantworte alle Fragen und sieh dein Ergebnis erst am Ende.</p>
+      </div>
+    </header>
+
+    <div id="quiz" class="card" aria-live="polite"></div>
+
+    <div class="card small">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:8px;align-items:center">
+          <label for="email" class="small">E-Mail (für Ergebniszuordnung):</label>
+          <input id="email" class="email-input" type="email" placeholder="deine@adresse.ch" value="pechmannole@gmail.com" />
+        </div>
+        <div class="small">Das Quiz läuft lokal im Browser. Ergebnisse werden nicht gespeichert oder versendet.</div>
+      </div>
+    </div>
+
+    <div class="card small">
+      <div class="footer">
+        <div class="small">Navigiere mit den Buttons. Die Auswertung erfolgt am Ende.</div>
+        <div style="display:flex;gap:8px">
+          <button id="resetBtn" class="btn secondary">Zurücksetzen</button>
+          <button id="downloadBtn" class="download">Ergebnisse herunterladen (CSV)</button>
+        </div>
+      </div>
+    </div>
+
+    <footer style="text-align:center;margin-top:12px;color:var(--muted);font-size:0.9rem">Erstellt für Hägglinger Minis — Datenschutz & Richtlinien Quiz</footer>
+  </div>
+
+<script>
+const questions = [
+  {text:'Worauf ist bei der Kleiderwahl in der Kita zu achten?',choices:['Die Kleidung darf ruhig auffallen – Hauptsache, sie ist bequem.','Die Kleidung sollte weder anstößig noch aufsehenerregend sein.','Die Kleidung muss immer das Kita-Logo tragen.','Es gibt keine Vorschriften zur Kleidung.'],correct:1},
+  {text:'Ab welchem Pensum wird das eigene Kind mit dem vollen Betreuungstarif verrechnet?',choices:['10 %','20 %','40 %','50 %'],correct:1},
+  {text:'Wie ist der Betreuungstarif bei Springer/innen geregelt?',choices:['Bei Stellenantritt vertraglich geregelt','20 %','Immer automatisch der volle Tarif','Keine Regelung vorhanden'],correct:0},
+  {text:'Welche Aussage zur Handynutzung ist richtig?',choices:['Das Handy ist ein MUSS wegen der Erreichbarkeit.','Das Handy darf bei Spaziergängen in den Händen gehalten werden.','Das Handy ist dafür da, Fotos zu veröffentlichen.','Das Handy darf in der Arbeit privat genutzt werden.'],correct:0},
+  {text:'Die Krippenleiterin und Teamleiterin ist der Miterzieherin unterstellt.',choices:['Nein','Ja'],correct:0},
+  {text:'Eine Miterzieherin braucht keine vollendete Ausbildung.',choices:['Nein, sie braucht eine Ausbildung.','Ja, sie braucht keine.'],correct:0},
+  {text:'Eine Miterzieherin muss wichtige Informationen weiterleiten.',choices:['Ja','Nein'],correct:0},
+  {text:'Wie viele Ferientage haben Mitarbeitende unter 20 Jahren und über 50 Jahren?',choices:['20 Tage','25 Tage','30 Tage','15 Tage'],correct:1},
+  {text:'Haben die Mitarbeitenden in der Kita Anspruch auf einen 13. Monatslohn?',choices:['Nein','Ja'],correct:0},
+  {text:'Ist die Schweigepflicht nach der Beendigung des Arbeitsverhältnisses aufgehoben?',choices:['Nein','Ja'],correct:0}
+];
+
+let state = {index:0, answers:Array(questions.length).fill(null)};
+const quizEl=document.getElementById('quiz');
+const emailEl=document.getElementById('email');
+
+function renderQuestion(i){
+  const q=questions[i];
+  quizEl.innerHTML='';
+  const qnum=document.createElement('div');qnum.className='question-number';qnum.textContent=`Frage ${i+1} von ${questions.length}`;
+  const qt=document.createElement('div');qt.className='question-text';qt.innerHTML=`<strong>${q.text}</strong>`;
+  const choices=document.createElement('div');choices.className='choices';
+  q.choices.forEach((c,idx)=>{
+    const label=document.createElement('label');label.className='choice';
+    const radio=document.createElement('input');radio.type='radio';radio.name='q'+i;radio.value=idx;
+    if(state.answers[i]===idx)radio.checked=true;
+    radio.addEventListener('change',()=>{state.answers[i]=idx;});
+    label.appendChild(radio);
+    label.appendChild(document.createTextNode(c));
+    choices.appendChild(label);
+  });
+  const controls=document.createElement('div');controls.className='controls';
+  const prev=document.createElement('button');prev.className='btn secondary';prev.textContent='Zurück';prev.disabled=(i===0);
+  prev.addEventListener('click',()=>{state.index=Math.max(0,i-1);renderQuestion(state.index);});
+  const next=document.createElement('button');next.className='btn';next.textContent=(i===questions.length-1)?'Quiz abschließen':'Weiter';
+  next.addEventListener('click',()=>{if(i===questions.length-1){finishQuiz();}else{state.index++;renderQuestion(state.index);}});
+  controls.append(prev,next);
+  const progress=document.createElement('div');progress.className='progress';const prog=document.createElement('i');prog.style.width=((i+1)/questions.length*100)+'%';progress.appendChild(prog);
+  quizEl.append(qnum,qt,choices,controls,progress);
+}
+
+function finishQuiz(){
+  let correctCount=0;const rows=[];
+  questions.forEach((q,idx)=>{const ans=state.answers[idx];const ok=ans===q.correct;if(ok)correctCount++;rows.push({q:q.text,a:ans==null?'---':q.choices[ans],c:q.choices[q.correct],ok});});
+  const score=Math.round(correctCount/questions.length*100);
+  quizEl.innerHTML=`<div class='card'><div class='question-number'>Auswertung</div><div class='result'>Du hast <strong>${correctCount}/${questions.length}</strong> richtig — <strong>${score}%</strong>.</div></div>`;
+  rows.forEach((r,i)=>{
+    const div=document.createElement('div');div.className='small';div.innerHTML=`<strong>Frage ${i+1}:</strong> ${r.q}<br>Deine Antwort: ${r.a} ${r.ok?'✅':'❌'}<br><em>Richtige Antwort:</em> ${r.c}<hr>`;
+    quizEl.appendChild(div);
+  });
+  const again=document.createElement('button');again.className='btn';again.textContent='Quiz erneut machen';again.addEventListener('click',()=>{state={index:0,answers:Array(questions.length).fill(null)};renderQuestion(0);});quizEl.appendChild(again);
+}
+
+document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Quiz zurücksetzen?')){state={index:0,answers:Array(questions.length).fill(null)};renderQuestion(0);}});
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+  const csv=['Frage,Deine Antwort,Richtige Antwort,Korrekt'];
+  questions.forEach((q,i)=>{const a=state.answers[i];csv.push(`\"${q.text}\",\"${a!=null?q.choices[a]:'---'}\",\"${q.choices[q.correct]}\",\"${a===q.correct}\"`);});
+  const blob=new Blob([csv.join('\\n')],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='kita_quiz_ergebnisse.csv';a.click();URL.revokeObjectURL(url);
+});
+
+renderQuestion(0);
+</script>
+</body>
+</html>
